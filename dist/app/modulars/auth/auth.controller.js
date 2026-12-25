@@ -113,11 +113,9 @@ const logout = (0, catchAsync_1.catchAsync)((req, res) => __awaiter(void 0, void
     };
     res.clearCookie("AccessToken", cookieOptions);
     res.clearCookie("refreshToken", cookieOptions);
-    (0, sendResponse_1.sentResponse)(res, {
+    res.status(200).json({
         success: true,
-        statusCode: http_status_codes_1.default.OK,
         message: "Successfully logged out",
-        data: null,
     });
 }));
 const resetPassword = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {

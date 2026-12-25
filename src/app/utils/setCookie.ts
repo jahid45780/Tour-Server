@@ -8,16 +8,15 @@ export interface AuthTokens {
   refreshToken?: string;
 }
 
-export const setAuthCookie = (
-  res: Response,
-  tokenInfo: AuthTokens
-) => {
-  const cookieOptions = {
+export const authCookieOptions = () => ({
     httpOnly: true,
     secure: envVers.NODE_ENV === "production",
-    sameSite: envVers.NODE_ENV === "production" ? "none" as const : "lax" as const,
+    sameSite: envVers.AUTH_COOKIE_SAME_SITE,
     path: "/",
-  };
+  });
+
+export const setAuthCookie = (res: Response, tokenInfo: AuthTokens) => {
+  const cookieOptions = authCookieOptions();
 
   if (tokenInfo.accessToken) {
     res.cookie("AccessToken", tokenInfo.accessToken, {

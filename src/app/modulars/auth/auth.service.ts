@@ -5,7 +5,7 @@ import { JwtPayload } from "jsonwebtoken";
 import { envVers } from "../../config/env";
 import AppError from "../../errorHerplrs/appError";
 import { generateToken, verifyToken } from "../../utils/jwt";
-import { createNewAccessTokenWithRefreshToken, createUserToken } from "../../utils/userTokens";
+import { createNewAccessTokenWithRefreshToken, createUserToken, revokeRefreshToken } from "../../utils/userTokens";
 import { IAuthProvider, isActive, IUser } from "../users/user.interface";
 import { User } from "../users/user.model";
 import bcrypt from "bcrypt";
@@ -37,7 +37,7 @@ const credentialsLogin = async (payload:Partial<IUser>)=>{
 
    const {password:pass, ...res} = isUserExist.toObject()
 
-   const userTokens = createUserToken(isUserExist)
+   const userTokens = await createUserToken(isUserExist)
 
      delete isUserExist.password
 
@@ -51,13 +51,7 @@ const credentialsLogin = async (payload:Partial<IUser>)=>{
 
 const getNewAccessToken = async (refreshToken:string)=>{
 
-   const newAccessToken = await createNewAccessTokenWithRefreshToken(refreshToken)
-
-    
-
-   return {
-    accessToken:newAccessToken
-   }
+   return createNewAccessTokenWithRefreshToken(refreshToken)
 }
 
 const resetPassword = async (payload:Record<string, any>, decodedToken:JwtPayload) =>{
@@ -180,6 +174,7 @@ await user!.save()
 export const authService ={
    credentialsLogin,
    getNewAccessToken,
+   revokeRefreshToken,
    setPassword,
    changePassword,
    resetPassword,

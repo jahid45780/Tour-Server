@@ -1,75 +1,35 @@
-/* eslint-disable no-console */
-import { Server } from "http";
+/* Local development and traditional Node startup only. Vercel serves src/app.ts. */
+import { Server } from "node:http";
 import mongoose from "mongoose";
 import app from "./app";
 import { envVers } from "./app/config/env";
+import { connectMongo } from "./app/config/database";
+import { connectRedis, redisClient } from "./app/config/redis.config";
 import { seedSupperAdmin } from "./app/utils/seedSupperAdmin";
-import { connectRedis } from "./app/config/redis.config";
 
+let server: Server | undefined;
 
+const startServer = async () => {
+  await Promise.all([connectMongo(), connectRedis()]);
+  if (envVers.NODE_ENV === "development") await seedSupperAdmin();
+  server = app.listen(Number(envVers.PORT), () => {
+    console.log(`App listening on port ${envVers.PORT}`);
+  });
+};
 
-let server: Server
+const shutdown = async () => {
+  if (server) await new Promise<void>((resolve, reject) => {
+    server?.close((error) => error ? reject(error) : resolve());
+  });
+  if (redisClient.isOpen) await redisClient.close();
+  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
+};
 
+process.once("SIGINT", () => void shutdown().finally(() => process.exit(0)));
+process.once("SIGTERM", () => void shutdown().finally(() => process.exit(0)));
 
-
-const startServer = async ()=>{
-
-    try {
-         console.log(envVers.NODE_ENV);
-        await mongoose.connect(envVers.DB_URL)
-
-      console.log("contend to DB!!");    
-      
-      server = app.listen(envVers.PORT,()=>{
-          console.log(`app is listen on the port ${envVers.PORT}`);
-      })
-
-    } catch (error) {
-
-        console.log(error);
-
-    }
-
-}
-
-
-(async()=>{
- await connectRedis()    
- await startServer()
- await seedSupperAdmin()
-})()
-
-
-process.on("SIGINT",()=>{
-     console.log("SIGINT detected ... server shutting down",);
-
-     if(server){
-        server.close(()=>{
-             process.exit(1)
-        })
-        process.exit(1)
-     }
-})
-
-process.on("unhandledRejection",(err)=>{
-     console.log("UnhandledRejection detected ... server shutting down", err);
-
-     if(server){
-        server.close(()=>{
-             process.exit(1)
-        })
-        process.exit(1)
-     }
-})
-
-
-process.on("uncaughtException",(err)=>{
-     console.log("UncaughtException detected ... server shutting down", err);
-
-     if(server){
-        server.close(()=>{
-             process.exit(1)
-        })
-        process.exit(1)
-     }
-})
+void startServer().catch((error: unknown) => {
+  console.error("Backend startup failed");
+  console.error(error instanceof Error ? error.message : "Unknown startup error");
+  process.exitCode = 1;
+});

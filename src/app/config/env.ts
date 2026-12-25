@@ -11,15 +11,16 @@ interface envConfig{
     JWT_ACCESS_SECRET:string,
     JWT_ACCESS_EXPIRES:string,
     BCRYPT_SALT_ROUND:string,
-    SUPER_ADMIN_EMAIL:string,
-    SUPER_ADMIN_PASSWORD : string,
+    SUPER_ADMIN_EMAIL?:string,
+    SUPER_ADMIN_PASSWORD?: string,
     JWT_ACCESS_REFRESH_SECRET:string,
     JWT_ACCESS_REFRESH_EXPIRES:string,
     GOOGLE_CLIENT_ID:string,
     GOOGLE_CLIENT_SECRET:string,
     GOOGLE_CALLBACK_URL:string,
     EXPRESS_SESSION_SECRET:string,
-    FRONTEND_URL:string
+    FRONTEND_URL:string;
+    AUTH_COOKIE_SAME_SITE: "lax" | "none",
     // ssl
     SSL: {
         SSL_STORE_ID: string,
@@ -58,16 +59,22 @@ interface envConfig{
     REDIS_HOST:string;
     REDIS_PORT:string;
     REDIS_USERNAME:string;
-    REDIS_PASSWORD:string
+    REDIS_PASSWORD:string;
+    REDIS_TLS?: string;
     }
    
 }
 
 const loadEnvVars = ():envConfig =>{
 
-    const reqEnvVars : string[] = [  "PORT", "DB_URL",
+    const nodeEnv = process.env.NODE_ENV || "development";
+    if (nodeEnv !== "development" && nodeEnv !== "production") {
+        throw new Error("NODE_ENV must be development or production");
+    }
+
+    const reqEnvVars : string[] = [  "DB_URL",
     "NODE_ENV", "JWT_ACCESS_SECRET", "JWT_ACCESS_EXPIRES", "BCRYPT_SALT_ROUND",
-    "SUPER_ADMIN_EMAIL", "SUPER_ADMIN_PASSWORD", "JWT_ACCESS_REFRESH_EXPIRES", 
+    "JWT_ACCESS_REFRESH_EXPIRES", 
     "JWT_ACCESS_REFRESH_SECRET","GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
    "GOOGLE_CALLBACK_URL", "EXPRESS_SESSION_SECRET", "FRONTEND_URL",
    "SSL_STORE_ID", "SSL_STORE_PASS", "SSL_PAYMENT_API", "SSL_VALIDATION_API", "SSL_IPN_URL",
@@ -84,9 +91,9 @@ const loadEnvVars = ():envConfig =>{
     })
 
     return  {
-    PORT:process.env.PORT as string,    
+    PORT:process.env.PORT || "5000",
     DB_URL: process.env.DB_URL as string,
-    NODE_ENV:process.env.NODE_ENV as "development" | "production",
+    NODE_ENV:nodeEnv,
     JWT_ACCESS_SECRET:process.env.JWT_ACCESS_SECRET as string,
     JWT_ACCESS_EXPIRES:process.env.JWT_ACCESS_EXPIRES as string,
     BCRYPT_SALT_ROUND:process.env.BCRYPT_SALT_ROUND as string,
@@ -99,6 +106,13 @@ const loadEnvVars = ():envConfig =>{
     GOOGLE_CALLBACK_URL:process.env.GOOGLE_CALLBACK_URL as string,
     EXPRESS_SESSION_SECRET:process.env.EXPRESS_SESSION_SECRET as string,
     FRONTEND_URL:process.env.FRONTEND_URL as string,
+    AUTH_COOKIE_SAME_SITE: (() => {
+        const sameSite = process.env.AUTH_COOKIE_SAME_SITE || (process.env.NODE_ENV === "production" ? "none" : "lax");
+        if (sameSite !== "lax" && sameSite !== "none") {
+            throw new Error("AUTH_COOKIE_SAME_SITE must be either lax or none");
+        }
+        return sameSite;
+    })(),
 
      // ssl
         SSL: {
@@ -136,7 +150,8 @@ const loadEnvVars = ():envConfig =>{
           REDIS_HOST: process.env.REDIS_HOST as string,
           REDIS_PORT: process.env.REDIS_PORT as string,
           REDIS_USERNAME: process.env.REDIS_USERNAME as string,
-          REDIS_PASSWORD: process.env.REDIS_PASSWORD as string
+          REDIS_PASSWORD: process.env.REDIS_PASSWORD as string,
+          REDIS_TLS: process.env.REDIS_TLS
         }
       
 }

@@ -5,6 +5,9 @@ import bcryptjs from "bcrypt";
 
 export const seedSupperAdmin = async ()=>{
     try {
+        if (!envVers.SUPER_ADMIN_EMAIL || !envVers.SUPER_ADMIN_PASSWORD) {
+            throw new Error("SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD are required for local seeding");
+        }
 
         const isSuperAdminExist = await User.findOne({email:envVers.SUPER_ADMIN_EMAIL})
 
@@ -32,7 +35,7 @@ export const seedSupperAdmin = async ()=>{
 
         const superAdmin = await User.create(payload)
         console.log("successfully create super admin");
-        console.log(superAdmin);
+        void superAdmin;
 
         
     } catch (error) {

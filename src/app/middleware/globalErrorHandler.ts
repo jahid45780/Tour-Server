@@ -42,6 +42,16 @@ export const globalErrorHandler = async (err:any, req:Request, res:Response, nex
   });
    }
 
+   else if(err.name === "TokenExpiredError"){
+    statusCode = 401;
+    message = "Authentication token expired";
+   }
+
+   else if(err.name === "JsonWebTokenError"){
+    statusCode = 401;
+    message = "Invalid authentication token";
+   }
+
    else if(err.name === "CastError"){
     statusCode = 400
     message = "Invalid  mongoDB objectID  please provided valid id"

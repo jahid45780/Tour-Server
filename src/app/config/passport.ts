@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import passport, { Profile } from "passport";
-import { Strategy as googleStrategy, VerifyCallback } from "passport-google-oauth2";
+import { Strategy as googleStrategy, StrategyOptions as GoogleStrategyOptions, VerifyCallback } from "passport-google-oauth2";
 import { envVers } from "./env";
 import { User } from "../modulars/users/user.model";
 import { Role } from "../modulars/users/user.interface";
@@ -53,8 +53,9 @@ passport.use(
     new googleStrategy ({
          clientID:envVers.GOOGLE_CLIENT_ID,
          clientSecret:envVers.GOOGLE_CLIENT_SECRET,
-         callbackURL:envVers.GOOGLE_CALLBACK_URL
-    }, async (accessToken:string, refreshToken:string, profile:Profile, done:VerifyCallback )=>{
+         callbackURL:envVers.GOOGLE_CALLBACK_URL,
+         state: true,
+    } as GoogleStrategyOptions & { state: true }, async (accessToken:string, refreshToken:string, profile:Profile, done:VerifyCallback )=>{
         try {
             const email = profile.emails?.[0].value
             if(!email){

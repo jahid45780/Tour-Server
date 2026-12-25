@@ -17,11 +17,14 @@ router.post('/forgot-password', authController.forgotPassword)
 
 router.get("/google", (req: Request, res: Response, next: NextFunction) => {
 
-  const redirect = req.query.redirect || "/"
+  const requestedRedirect = typeof req.query.redirect === "string" ? req.query.redirect : "/";
+  req.session.oauthRedirect = requestedRedirect.startsWith("/") &&
+    !requestedRedirect.startsWith("//") && !requestedRedirect.includes("\\")
+    ? requestedRedirect
+    : "/";
 
   passport.authenticate("google", {
     scope: ["profile", "email"],
-    state: redirect as string
   })(req, res, next)
 
 })

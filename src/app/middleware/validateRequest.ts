@@ -12,10 +12,10 @@
 // }
 
 import { NextFunction, Request, Response } from "express";
-import { AnyZodObject } from "zod";
+import { ZodType } from "zod";
 
 export const validateRequest =
-  (zodSchema: AnyZodObject) =>
+  (zodSchema: ZodType) =>
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       let parsedBody;

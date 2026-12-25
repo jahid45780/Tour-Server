@@ -6,7 +6,7 @@ import { sentResponse } from "../../utils/sendResponse"
 import  httpStatue  from "http-status-codes";
 import { authService } from "./auth.service";
 import AppError from "../../errorHerplrs/appError";
-import { setAuthCookie } from "../../utils/setCookie";
+import { authCookieOptions, setAuthCookie } from "../../utils/setCookie";
 import { JwtPayload } from "jsonwebtoken";
 import { createUserToken } from "../../utils/userTokens";
 import { envVers } from "../../config/env";
@@ -89,8 +89,6 @@ const credentialsLogin = catchAsync(async(req: Request, res: Response, next: Nex
       statusCode: httpStatue.OK,
       message: "Successfully logged in user",
       data: {
-        accessTokens: userTokens.accessToken,
-        refreshTokens: userTokens.refreshToken,
         user: userData
       }
     });
@@ -107,28 +105,24 @@ const getNewAccessToken = catchAsync(async(req:Request, res:Response, next:NextF
       throw new AppError(httpStatue.BAD_REQUEST,"not found refreshToken")
     }
 
-    const TokenInfo = await authService.getNewAccessToken(refreshToken as string)
+    const tokenInfo = await authService.getNewAccessToken(refreshToken as string)
 
-    setAuthCookie(res, TokenInfo)
+    setAuthCookie(res, tokenInfo)
 
 
   sentResponse(res,{
     success:true,
     statusCode:httpStatue.OK,
     message:"successfully  access token and refreshToken",
-    data:TokenInfo
+    data:null
    
   })
 
 })
 
 const logout = catchAsync(async (req: Request, res: Response) => {
-  const cookieOptions = {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none" as const,
-    path: "/",
-  };
+  await authService.revokeRefreshToken(req.cookies.refreshToken);
+  const cookieOptions = authCookieOptions();
 
   res.clearCookie("AccessToken", cookieOptions);
   res.clearCookie("refreshToken", cookieOptions);
@@ -208,23 +202,24 @@ const forgotPassword = catchAsync(async (req:Request, res:Response, next:NextFun
 
 const googleCallbackController = catchAsync(async (req:Request, res:Response, next:NextFunction)=>{
   
-
-  let redirectTo = req.query.state ? req.query.state as string : ""
-
-  if(redirectTo.startsWith('/')){
-   redirectTo = redirectTo.slice(1)
-  }
+  const redirectTo = req.session?.oauthRedirect || "/";
+  if (req.session) delete req.session.oauthRedirect;
 
   const user = req.user;
   if(!user){
     throw new AppError(httpStatue.NOT_FOUND,"user not found")
   }
 
-  const TokenInfo = createUserToken(user)
+  const TokenInfo = await createUserToken(user)
 
   setAuthCookie(res, TokenInfo)
 
- res.redirect(`${envVers.FRONTEND_URL}/${redirectTo}`)
+ const frontendOrigin = new URL(envVers.FRONTEND_URL).origin;
+ const targetUrl = new URL(redirectTo, frontendOrigin);
+ const safeTarget = targetUrl.origin === frontendOrigin
+   ? `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`
+   : "/";
+ res.redirect(new URL(safeTarget, frontendOrigin).toString())
   
  
 })
